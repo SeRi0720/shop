@@ -67,13 +67,9 @@ export class VnpayController {
     }
   }
 
-  /**
-   * ReturnUrl: trình duyệt của khách. Chỉ KIỂM CHỮ KÝ rồi nhờ server hỏi VNPay (queryDr);
-   * mã phản hồi trên URL KHÔNG được dùng để đổi trạng thái đơn.
-   */
   @Get('return')
   @ApiOperation({
-    summary: 'ReturnUrl: kiểm chữ ký, hỏi VNPay, chuyển hướng về trang đơn',
+    summary: 'ReturnUrl: kiểm tra chữ ký, hỏi VNPay, chuyển hướng về trang đơn',
   })
   async handleReturn(
     @Query() query: Record<string, unknown>,

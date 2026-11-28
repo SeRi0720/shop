@@ -43,7 +43,7 @@ function setup() {
   const vnpay = {
     isConfigured: jest.fn().mockReturnValue(true),
     urlTtlMinutes: 15,
-    queryEnabled: true, // các ca ở đây kiểm nhánh có hỏi VNPay; nhánh cờ tắt nằm ở order-vnpay-lifecycle.spec.ts
+    queryEnabled: true,
     queryTransaction: jest.fn(),
   };
   // EventBus giả: các ca ở đây không đặt đơn nên không publish; có để đủ 6 tham số của constructor.

@@ -91,7 +91,6 @@ const listSelect = {
 @Injectable()
 export class OrderService {
   private readonly logger = new Logger(OrderService.name);
-  // orderId -> thời điểm (ms) được phép hỏi VNPay lại. Chỉ giữ trong bộ nhớ của instance này.
   private readonly queryBackoffUntil = new Map<number, number>();
 
   constructor(
@@ -100,7 +99,6 @@ export class OrderService {
     private readonly products: ProductService,
     private readonly payments: PaymentService,
     private readonly vnpay: VnpayService,
-    // Phải là tham số CUỐI: spec order.service.publish.spec.ts tạo OrderService theo thứ tự này.
     @Inject(EVENT_BUS) private readonly events: EventBus,
   ) {}
 
@@ -110,7 +108,6 @@ export class OrderService {
     ip?: string,
   ): Promise<OrderView> {
     const isVnpay = dto.paymentMethod === 'VNPAY';
-    // Kiểm tra TRƯỚC khi tạo gì: thiếu cấu hình thì không có đơn nào bị tạo và trừ kho.
     if (isVnpay && !this.vnpay.isConfigured()) {
       throw new BadRequestException('VNPay chưa được cấu hình');
     }
@@ -208,9 +205,6 @@ export class OrderService {
     });
     const { orderId, vnpayPayment } = committed;
 
-    // Transaction đã commit: publish NGOÀI transaction và KHÔNG await (quyết định 6).
-    // Kafka chậm hoặc chết không được làm chậm hay làm hỏng việc đặt hàng.
-    // Dữ liệu sự kiện được dựng BÊN TRONG hàm (trong try): dựng lỗi cũng không được làm hỏng đơn.
     this.publishOrderCreated(orderId, () => ({
       orderId,
       userId,
@@ -222,8 +216,6 @@ export class OrderService {
     const view = await this.findOneForUser(userId, orderId);
     if (!vnpayPayment) return view;
 
-    // URL không lưu DB; vnp_CreateDate lấy từ createdAt của dòng payments để
-    // sau này queryDr dùng lại đúng giá trị (vnp_TransactionDate).
     const paymentUrl = this.vnpay.buildPaymentUrl({
       txnRef: vnpayPayment.txnRef,
       amount: view.totalAmount,
@@ -234,11 +226,6 @@ export class OrderService {
     return { ...view, paymentUrl };
   }
 
-  /**
-   * Fire-and-forget: MỌI lỗi (dựng dữ liệu, ném đồng bộ, reject) chỉ ghi log, đơn vẫn được trả về.
-   * Đơn đã commit nên không có lỗi nào ở đây được phép lan ra làm khách thấy "đặt hàng thất bại".
-   * Đánh đổi đã chấp nhận: Kafka chết đúng lúc thì đơn không có thông báo (ghi vào báo cáo).
-   */
   private publishOrderCreated(
     orderId: number,
     buildData: () => OrderCreatedData,
@@ -335,13 +322,7 @@ export class OrderService {
     };
   }
 
-  /**
-   * Chủ đơn hủy đơn. Chỉ hủy được khi PENDING. Đơn VNPAY PENDING chỉ hủy được khi URL
-   * đã hết hạn, và phải hỏi VNPay trước.
-   */
   async cancel(userId: number, orderId: number): Promise<OrderView> {
-    // Đọc không khóa chỉ để biết có phải đơn VNPay đang chờ không: bước đó cần gọi mạng
-    // nên không được làm trong transaction. Quyết định cuối vẫn nằm dưới khóa bên dưới.
     const peek = await this.prisma.order.findFirst({
       where: { id: orderId, userId },
       select: { status: true, paymentMethod: true, createdAt: true },
@@ -411,13 +392,6 @@ export class OrderService {
     return this.loadView({ id: orderId });
   }
 
-  // ---- VNPay: IPN và xác nhận bằng queryDr dùng CHUNG applyVnpayResult ----
-
-  /**
-   * Áp dụng kết quả VNPay cho một giao dịch. Idempotent.
-   * `payload`: các tham số vnp_* đã kiểm chữ ký (không có vnp_SecureHash), từ IPN
-   * hoặc từ phản hồi queryDr. Thứ tự kiểm tra: không thấy -> sai số tiền -> đã xác nhận -> xử lý.
-   */
   async applyVnpayResult(
     txnRef: string,
     success: boolean,
@@ -480,10 +454,8 @@ export class OrderService {
   async syncVnpayPayment(orderId: number): Promise<VnpaySyncState> {
     const payment = await this.payments.findVnpayByOrderId(orderId);
     if (!payment?.txnRef) return 'ERROR';
-    // Đã có kết luận (IPN tới trước, hoặc đơn đã hủy): khỏi hỏi lại VNPay.
     if (payment.status === 'SUCCESS') return 'PAID';
     if (payment.status === 'FAILED') return 'FAILED';
-    // Cờ tắt: không bao giờ gọi queryTransaction. Còn lại chỉ là PENDING (chưa có IPN).
     if (!this.vnpay.queryEnabled) return 'PENDING';
 
     const backoffUntil = this.queryBackoffUntil.get(orderId);
@@ -518,10 +490,6 @@ export class OrderService {
     return result.kind === 'ERROR' ? 'ERROR' : 'PENDING';
   }
 
-  /**
-   * Kiểm tra thanh toán thủ công: chủ đơn hoặc admin. Chỉ đơn VNPAY đang
-   * PENDING. Đơn của người khác trả 404 (không lộ id).
-   */
   async checkPayment(
     actor: { id: number; role: 'USER' | 'ADMIN' },
     orderId: number,
@@ -544,12 +512,6 @@ export class OrderService {
     return this.loadView(where);
   }
 
-  /**
-   * Tự hủy đơn VNPay quá hạn. Từng đơn: đồng bộ trạng thái trước (ngoài transaction);
-   * đã thanh toán thì KHÔNG hủy; chỉ hủy khi chưa có thanh toán hoặc đã thất bại. Cờ
-   * VNPAY_QUERY_ENABLED tắt thì không hỏi VNPay: chỉ đọc trạng thái đã lưu (IPN đã ghi).
-   * Cờ bật mà truy vấn lỗi thì bỏ qua, thử lại ở lượt sau. Nhận `now` để test được.
-   */
   async cancelExpiredVnpayOrders(
     now: Date = new Date(),
   ): Promise<ExpirySummary> {
@@ -559,7 +521,6 @@ export class OrderService {
       cancelled: 0,
       skipped: 0,
     };
-    // Chưa cấu hình thì không thể hỏi VNPay, mà không hỏi thì không được hủy.
     if (!this.vnpay.isConfigured()) return summary;
 
     const cutoff = new Date(
@@ -597,11 +558,6 @@ export class OrderService {
     return summary;
   }
 
-  /**
-   * chạy NGOÀI transaction. Ném 409 nếu chưa được hủy;
-   * trả 'DONE' nếu trong lúc kiểm tra đơn đã được hủy (không cần hủy nữa);
-   * trả 'PROCEED' nếu được phép đi tiếp vào bước hủy dưới khóa.
-   */
   private async checkVnpayBeforeCancel(
     orderId: number,
     createdAt: Date,
@@ -620,7 +576,6 @@ export class OrderService {
         `Đơn đang chờ thanh toán VNPay, sẽ tự hủy sau ${vnClock(expiresAt)} nếu chưa thanh toán`,
       );
     }
-    // Hết hạn: người dùng có thể đã trả tiền mà chưa ai xác nhận, nên hỏi VNPay trước khi hủy.
     const state = await this.syncVnpayPayment(orderId);
     if (state === 'PAID') {
       throw new ConflictException('Đơn đã thanh toán, không thể hủy');
@@ -642,13 +597,6 @@ export class OrderService {
     });
   }
 
-  // ---- nội bộ (mọi hàm dưới đây chỉ dùng `tx`) ----
-
-  /**
-   * Khóa dòng đơn bằng FOR UPDATE. Hai lần hủy song song xếp hàng ở đây: lần hai
-   * chờ, rồi đọc lại bản đã commit (CANCELLED) nên bị từ chối, không hoàn kho thêm.
-   * `::text` để nhận enum dưới dạng chuỗi chắc chắn.
-   */
   private async lockOrder(
     tx: Prisma.TransactionClient,
     orderId: number,
@@ -665,29 +613,22 @@ export class OrderService {
     return rows[0] ?? null;
   }
 
-  /** Hoàn kho, đổi CANCELLED, đổi payments chưa thu tiền sang FAILED. Đơn đã khóa. */
   private async cancelLocked(tx: Prisma.TransactionClient, orderId: number) {
     const items = await tx.orderItem.findMany({
       where: { orderId },
       select: { productId: true, quantity: true },
     });
-    // UPDATE ... increment tự khóa dòng; ProductService sắp theo id nên không deadlock
     await this.products.increaseStock(tx, items);
     await tx.order.update({
       where: { id: orderId },
       data: { status: 'CANCELLED' },
     });
-    // Chỉ payments chưa thu tiền. Đơn VNPAY đã PAID (payments SUCCESS) giữ nguyên:
-    // hoàn tiền nằm ngoài phạm vi, ghi vào hạn chế của báo cáo.
     await this.payments.setStatus(tx, orderId, 'FAILED', [
       'PENDING_ON_DELIVERY',
       'PENDING',
     ]);
   }
 
-  // ---- đọc danh sách (không dùng tx) ----
-
-  /** Đếm + lấy trang dùng chung một where; trạng thái thanh toán lấy bằng MỘT truy vấn cho cả trang. */
   private async queryPage(
     where: Prisma.OrderWhereInput,
     query: OrderListQueryDto,
@@ -741,7 +682,6 @@ export class OrderService {
     if (q) {
       or = [{ shippingPhone: { contains: escapeLike(q) } }];
       if (/^\d+$/.test(q)) {
-        // Số quá lớn sẽ làm Prisma ném lỗi tràn Int, nên chỉ thử khớp mã đơn khi vừa kiểu Int
         if (Number(q) <= MAX_INT) or.push({ id: Number(q) });
       } else {
         or.push({

@@ -12,7 +12,6 @@ export interface NewOrderNotification {
   paymentMethod: PaymentMethod
 }
 
-/** Payload đến từ mạng: kiểm kỹ, sai hình dạng thì bỏ qua (null), không ném lỗi. */
 export function parseNewOrder(payload: unknown): NewOrderNotification | null {
   if (typeof payload !== "object" || payload === null) return null
   const { orderId, totalAmount, paymentMethod } = payload as Record<

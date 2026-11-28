@@ -79,7 +79,7 @@ services:
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
-      JAVA_OPTS: "-Xmx256m" # cần kiểm trong README kafbat
+      JAVA_OPTS: "-Xmx256m"
     ports:
       - "127.0.0.1:8081:8080"
 

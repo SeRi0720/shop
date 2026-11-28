@@ -69,7 +69,6 @@ describe('ProductService', () => {
       providers: [
         ProductService,
         { provide: PrismaService, useValue: prisma },
-        // Không cache: các ca cũ kiểm đường đọc DB. Ca cache viết riêng (bước 7).
         { provide: CacheService, useValue: CacheService.disabled() },
       ],
     }).compile();

@@ -1,4 +1,3 @@
-// DUY NHẤT file import thư viện client Kafka (quyết định 3). Đổi client chỉ sửa file này.
 import { KafkaJS } from '@confluentinc/kafka-javascript';
 import type { KafkaConfig } from './kafka.config';
 
@@ -20,8 +19,6 @@ export interface KafkaClient {
 const fmt = (message: string, extra?: object) =>
   extra ? `${message} ${JSON.stringify(extra)}` : message;
 
-// Khi broker tắt, thư viện ghi "Connection refused" vài lần mỗi giây. Chỉ cho qua một dòng
-// mỗi 30 giây cho mỗi thông điệp giống nhau (bỏ số để "after 0ms" và cổng không làm khác khóa).
 const THROTTLE_MS = 30_000;
 const lastLogged = new Map<string, number>();
 function shouldLog(message: string): boolean {
@@ -34,7 +31,6 @@ function shouldLog(message: string): boolean {
   return true;
 }
 
-/** Đưa log của thư viện về logger của ứng dụng, chỉ từ mức cảnh báo (quyết định 13). */
 function makeLogger(sink: LogSink): KafkaJS.Logger {
   const logger: KafkaJS.Logger = {
     info: () => undefined,
@@ -53,7 +49,10 @@ function makeLogger(sink: LogSink): KafkaJS.Logger {
   return logger;
 }
 
-export function createKafkaClient(cfg: KafkaConfig, sink: LogSink): KafkaClient {
+export function createKafkaClient(
+  cfg: KafkaConfig,
+  sink: LogSink,
+): KafkaClient {
   const kafka = new KafkaJS.Kafka({
     kafkaJS: {
       clientId: cfg.clientId,
@@ -77,7 +76,6 @@ export function createKafkaClient(cfg: KafkaConfig, sink: LogSink): KafkaClient 
   };
 }
 
-/** Chuẩn hóa message nhận về thành kiểu thuần, không lộ kiểu của thư viện ra ngoài file này. */
 export interface IncomingMessage {
   topic: string;
   partition: number;

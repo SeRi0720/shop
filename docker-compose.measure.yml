@@ -22,6 +22,6 @@ services:
     environment:
       KAFKA_CLUSTERS_0_NAME: vm
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
-      JAVA_OPTS: "-Xmx256m" # kiểm lại trong tài liệu kafbat nếu UI không khởi động
+      JAVA_OPTS: "-Xmx256m"
     ports:
       - "127.0.0.1:8081:8080"

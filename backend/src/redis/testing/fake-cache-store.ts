@@ -7,7 +7,6 @@ export class FakeCacheStore implements CacheStore {
   fail = false;
   data = new Map<string, string>();
   ttls = new Map<string, number>();
-  /** Thứ tự các khóa đã được get, để kiểm "đọc N trước khi đọc DB". */
   gets: string[] = [];
 
   get(key: string): Promise<string | null> {

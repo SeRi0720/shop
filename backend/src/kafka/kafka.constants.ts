@@ -11,7 +11,6 @@ export interface TopicSpec {
   replicationFactor: number;
 }
 
-// Quyết định 4: 3 partition cho 2 topic chính (trần song song của consumer group), 1 cho dead-letter.
 export const TOPIC_SPECS: readonly TopicSpec[] = [
   { topic: TOPICS.ORDER_CREATED, numPartitions: 3, replicationFactor: 1 },
   { topic: TOPICS.NOTIFICATION, numPartitions: 3, replicationFactor: 1 },

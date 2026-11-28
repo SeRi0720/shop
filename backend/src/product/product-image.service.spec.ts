@@ -266,8 +266,6 @@ describe('ProductImageService', () => {
       expect(cb).toHaveBeenCalledWith(null, true);
     });
 
-    // Giới hạn 2 MB do Multer thực thi; Jest chỉ kiểm tra cấu hình,
-    // việc thực thi đã kiểm bằng Swagger ở bước 4.
     it('giới hạn 2 MB / 5 file', () => {
       expect(imageUploadOptions.limits).toEqual({
         fileSize: 2 * 1024 * 1024,

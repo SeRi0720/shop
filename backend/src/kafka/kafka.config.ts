@@ -18,7 +18,6 @@ const positiveInt = (v: string | undefined, fallback: number): number => {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 };
 
-/** Hàm thuần (nhận env, không đụng process.env) để test và để script dùng lại. */
 export function readKafkaConfig(env: Env): KafkaConfig {
   const brokers = (env.KAFKA_BROKERS ?? '127.0.0.1:9092')
     .split(',')

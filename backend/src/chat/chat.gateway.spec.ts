@@ -51,7 +51,7 @@ describe('ChatGateway.handleSend', () => {
     expect(emit).toHaveBeenCalledWith('message:new', { id: 1, customerId: 5 });
   });
 
-  it('lỗi DB khi kiểm trạng thái: INTERNAL, không lưu', async () => {
+  it('lỗi DB khi kiểm tra trạng thái: INTERNAL, không lưu', async () => {
     auth.isActive.mockRejectedValue(new Error('db down'));
     const ack = await gateway.handleSend(socket(), { content: 'xin chào' });
     expect(ack).toMatchObject({ ok: false, code: 'INTERNAL' });

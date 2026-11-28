@@ -1,12 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { plainToInstance } from 'class-transformer';
-import {
-  IsIn,
-  IsInt,
-  IsISO8601,
-  Min,
-  validateSync,
-} from 'class-validator';
+import { IsIn, IsInt, IsISO8601, Min, validateSync } from 'class-validator';
 
 export interface EventEnvelope<T = unknown> {
   eventId: string;
@@ -63,7 +57,6 @@ export class OrderCreatedData {
   @IsISO8601() createdAt!: string;
 }
 
-/** Parse + kiểm hợp đồng. Mọi sai lệch ném InvalidEventError. */
 export function parseEnvelope<T extends object>(
   raw: string | null,
   expectedType: string,
@@ -89,7 +82,10 @@ export function parseEnvelope<T extends object>(
   if (o.version !== EVENT_VERSION) {
     throw new InvalidEventError(`version không hỗ trợ: ${String(o.version)}`);
   }
-  if (typeof o.occurredAt !== 'string' || Number.isNaN(Date.parse(o.occurredAt))) {
+  if (
+    typeof o.occurredAt !== 'string' ||
+    Number.isNaN(Date.parse(o.occurredAt))
+  ) {
     throw new InvalidEventError('occurredAt sai');
   }
   if (typeof o.data !== 'object' || o.data === null) {

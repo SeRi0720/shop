@@ -57,6 +57,6 @@ console.log(
   "Mong đợi sau T5: OK=10, RATE_LIMITED=10. Trước T5: OK gần 20 (mỗi backend cho 10).",
 );
 console.log(
-  "Kiểm hai socket ở hai backend: docker compose -f docker-compose.vm.yml logs web | grep socket.io | tail -4  (cột up=)",
+  "Kiểm tra hai socket ở hai backend: docker compose -f docker-compose.vm.yml logs web | grep socket.io | tail -4  (cột up=)",
 );
 sockets.forEach((s) => s.close());

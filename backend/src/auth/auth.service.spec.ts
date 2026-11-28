@@ -80,7 +80,6 @@ describe('AuthService', () => {
       expect(userService.create).not.toHaveBeenCalled();
     });
 
-    // Ca 2: kiểm tra ở DTO, không phải service
     it('DTO từ chối mật khẩu ngắn hơn 8 ký tự', async () => {
       const dto = plainToInstance(RegisterDto, {
         email: 'a@b.com',

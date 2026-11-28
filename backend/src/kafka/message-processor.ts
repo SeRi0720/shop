@@ -9,7 +9,7 @@ export interface ProcessorLogger {
 export interface ProcessorDeps {
   /** Chờ đầu tiên; gấp đôi mỗi lần (1s, 2s, 4s với mặc định). */
   baseDelayMs: number;
-  /** Số lần thử lại SAU lần đầu (quyết định 9: 3). */
+  /** Số lần thử lại SAU lần đầu. */
   maxRetries: number;
   /** Chờ trước khi ném lỗi khi gửi dead-letter thất bại, để vòng giao lại không quay vòng tốc độ cao. */
   dltFailureDelayMs: number;
@@ -33,12 +33,6 @@ export interface Processable {
 
 const MAX_ERROR_HEADER = 500;
 
-/**
- * Quy tắc commit offset (quyết định 9). Hàm này RESOLVE khi: xử lý xong, hoặc đã gửi
- * dead-letter thành công. Thư viện chỉ lưu offset sau khi hàm resolve, nên đó là lúc "commit".
- * Hàm này NÉM LỖI khi: gửi dead-letter thất bại, hoặc ứng dụng đang tắt giữa lúc chờ retry.
- * Ném lỗi nghĩa là không commit và message được giao lại.
- */
 export class MessageProcessor {
   constructor(private readonly deps: ProcessorDeps) {}
 
@@ -63,7 +57,9 @@ export class MessageProcessor {
         );
         await this.deps.sleep(delay);
         if (this.deps.isStopping()) {
-          throw new Error('Ứng dụng đang tắt: hoãn xử lý, message sẽ được giao lại');
+          throw new Error(
+            'Ứng dụng đang tắt: hoãn xử lý, message sẽ được giao lại',
+          );
         }
       }
     }
@@ -85,7 +81,12 @@ export class MessageProcessor {
       'x-failed-at': this.deps.now().toISOString(),
     };
     try {
-      await this.deps.publishDlt(def.dltTopic, message.key, message.value, headers);
+      await this.deps.publishDlt(
+        def.dltTopic,
+        message.key,
+        message.value,
+        headers,
+      );
     } catch (dltError) {
       this.deps.logger.error(
         `${def.groupId}: gửi ${def.dltTopic} cũng lỗi cho ${where(message)} (${errMsg(dltError)}); không commit, message sẽ được giao lại`,

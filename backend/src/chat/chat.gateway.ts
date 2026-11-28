@@ -94,25 +94,21 @@ export class ChatGateway
   ): Promise<SendAck> {
     const user = socket.data.user as SocketUser;
     try {
-      // 1) Token hết hạn: từ chối trước khi lưu (client làm mới rồi gửi lại an toàn)
       const exp = socket.data.exp as unknown;
       if (typeof exp !== 'number' || Date.now() / 1000 >= exp) {
         throw new ChatError('TOKEN_EXPIRED');
       }
-      // 2) Tần suất (sau bước 1 để lần gửi lại sau khi làm mới không bị tính hai lần)
       if (!(await this.limiter.tryConsume(user.id)))
         throw new ChatError('RATE_LIMITED');
       if (!(await this.auth.isActive(user.id))) {
         throw new ChatError('ACCOUNT_DISABLED');
       }
-      // 3) Kiểm payload rồi lưu
       const payload = parseSendPayload(raw);
       const message = await this.chat.sendMessage({
         senderId: user.id,
         role: user.role,
         ...payload,
       });
-      // 4) Chỉ phát SAU khi đã lưu xong; phát lỗi cũng không làm ack thất bại
       try {
         this.server
           .to(customerRoom(message.customerId))

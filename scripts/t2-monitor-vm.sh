@@ -137,7 +137,7 @@ for b in backend-1 backend-2; do
   $DC logs --no-log-prefix --no-color --since "$START_ISO" "$b" > "$OUT/$b.log" 2>&1 || true
 done
 {
-  echo "# đếm trong log backend từ START (log Docker xoay vòng 10 MB x 3 file: kiểm dòng đầu của $OUT/<backend>.log)"
+  echo "# đếm trong log backend từ START (log Docker xoay vòng 10 MB x 3 file: kiểm tra dòng đầu của $OUT/<backend>.log)"
   for b in backend-1 backend-2; do
     echo "$b: dong=$(wc -l < "$OUT/$b.log") bo_qua_trung=$(grep -c 'Bỏ qua trùng' "$OUT/$b.log") thu_lai=$(grep -c 'thử lại sau' "$OUT/$b.log") dlt=$(grep -c 'chuyển .*dlt' "$OUT/$b.log") kenh_log=$(grep -c '"channel":"log"' "$OUT/$b.log")"
   done
