@@ -1,4 +1,4 @@
-// Kịch bản T3: tải GET + POST liên tục để quan sát failover nginx.
+// Kịch bản: tải GET + POST liên tục để quan sát failover nginx.
 // CHẠY Ở MÁY CHÍNH (PowerShell): k6 run -e HOST=192.168.99.144 -e PRODUCT_ID=1 k6\failover.js
 // Tham số: USERS (mặc định 72), ORDER_VUS (8), PRODUCT_ID, DURATION, READ_RATE, ORDER_RATE.
 // Cần: LOGIN_RATE nới (vd 1000r/s) trong .env của VM; mặc định 5r/m chặn đăng nhập hàng loạt ở setup.

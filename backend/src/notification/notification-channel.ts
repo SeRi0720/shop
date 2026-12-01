@@ -9,7 +9,6 @@ export interface NotificationChannel {
 
 export const NOTIFICATION_CHANNELS = Symbol('NOTIFICATION_CHANNELS');
 
-/** Phần hẹp của ChatModule mà NotificationModule cần; không để lộ socket (quyết định 10). */
 export interface AdminEmitter {
   emitToAdmins(event: string, payload: unknown): void;
 }

@@ -10,7 +10,6 @@ export interface EventEnvelope<T = unknown> {
   data: T;
 }
 
-/** Lỗi hợp đồng: KHÔNG retry được, đi thẳng dead-letter (ngày 4 phân loại bằng instanceof). */
 export class InvalidEventError extends Error {
   constructor(message: string) {
     super(message);
@@ -34,7 +33,6 @@ export function buildEnvelope<T>(
   };
 }
 
-/** Header của message thường (Phụ lục B). */
 export function envelopeHeaders(e: EventEnvelope): Record<string, string> {
   return {
     'event-id': e.eventId,

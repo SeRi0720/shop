@@ -184,7 +184,7 @@ export class KafkaService
     const admin = client.admin();
     await admin.connect();
     try {
-      // createTopics bỏ qua topic đã tồn tại nên chạy lại không lỗi (KF5).
+      // createTopics bỏ qua topic đã tồn tại nên chạy lại không lỗi.
       await admin.createTopics({ topics: TOPIC_SPECS.map((t) => ({ ...t })) });
       this.logger.log(`Đã bảo đảm ${TOPIC_SPECS.length} topic`);
     } finally {

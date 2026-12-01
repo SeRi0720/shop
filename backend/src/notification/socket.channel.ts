@@ -9,7 +9,7 @@ import type { NotificationData } from './notification.events';
 
 export const SOCKET_EVENT = 'notification:new';
 
-/** Kênh (b): Socket.IO tới phòng admins. Giao diện admin lắng nghe SOCKET_EVENT (ngày 5). */
+/** Kênh (b): Socket.IO tới phòng admins. Giao diện admin lắng nghe SOCKET_EVENT. */
 @Injectable()
 export class SocketChannel implements NotificationChannel {
   readonly name = 'socket';

@@ -1,6 +1,5 @@
 import type { EventEnvelope } from './events';
 
-/** OrderService chỉ biết interface này (quyết định 6). Bản Kafka và bản giả trong test cùng implement. */
 export interface EventBus {
   publish<T>(
     topic: string,
