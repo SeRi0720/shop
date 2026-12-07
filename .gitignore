@@ -23,8 +23,7 @@ Thumbs.db
 .claude 
 .windsurf 
 /generated 
-/img 
-/docs 
+/img  
 skills-lock.json 
 *.tsbuildinfo
 /uploads
