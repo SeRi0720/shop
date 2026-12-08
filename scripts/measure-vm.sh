@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Giám sát MỘT lượt đo k6 không liên quan Kafka/đơn (read-ramp, auth-read, stats). Chạy trong VM TRƯỚC khi bấm k6.
-#   scripts/measure-vm.sh <nhãn> <số giây>      ví dụ: scripts/measure-vm.sh R4-run1 740
+#   scripts/measure-vm.sh <nhãn> [số giây]      ví dụ: scripts/measure-vm.sh R4-run1
+# Không có [số giây]: ghi liên tục đến khi bạn nhấn Enter (hoặc Ctrl-C) trong terminal VM, dù chạy một hay nhiều lệnh k6.
 # Ghi vào ~/measure/k6/<nhãn>/: config.txt (cấu hình thực tế), stats.csv, free.csv, before.txt/after.txt
 # (xact_commit, Redis keyspace_hits/misses, RAM, OOMKilled, RestartCount, dmesg). Dừng sớm: Ctrl-C.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 LABEL="${1:?nhãn, ví dụ R4-run1}"
-DUR="${2:?số giây, bằng tổng thời gian k6 + ~30}"
+DUR="${2:-}"
 DC="docker compose -f docker-compose.vm.yml -f docker-compose.measure.yml"
 OUT="${OUT_DIR:-$HOME/measure/k6}/${LABEL}"
 mkdir -p "$OUT"
@@ -46,8 +47,12 @@ echo "epoch,used_mb,available_mb,swap_used_mb" > "$OUT/free.csv"
     sleep 5
   done ) >> "$OUT/free.csv" & PIDS+=($!)
 
-echo ">>> Ghi ${DUR} giây. Bây giờ chạy k6 trên MÁY CHÍNH (Ctrl-C để dừng sớm)..."
-sleep "$DUR" || true
+if [ -n "$DUR" ]; then
+  echo ">>> Ghi ${DUR} giây. Bây giờ chạy k6 trên MÁY CHÍNH (Ctrl-C để dừng sớm)..."
+  sleep "$DUR" || true
+else
+  read -r -p ">>> Đang ghi. Chạy k6 trên MÁY CHÍNH; khi k6 xong hết, nhấn Enter ở đây để thu thập cuối: " _ || true
+fi
 cleanup
 trap - EXIT
 
