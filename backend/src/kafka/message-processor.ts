@@ -6,6 +6,7 @@ export interface ProcessorLogger {
   error(message: string): void;
 }
 
+/** Những gì MessageProcessor cần từ bên ngoài; test truyền bản giả (sleep, đồng hồ, publish). */
 export interface ProcessorDeps {
   /** Chờ đầu tiên; gấp đôi mỗi lần (1s, 2s, 4s với mặc định). */
   baseDelayMs: number;
@@ -25,6 +26,7 @@ export interface ProcessorDeps {
   logger: ProcessorLogger;
 }
 
+/** Phần của ConsumerDefinition mà processor dùng đến. */
 export interface Processable {
   groupId: string;
   dltTopic: string;
@@ -33,6 +35,19 @@ export interface Processable {
 
 const MAX_ERROR_HEADER = 500;
 
+/**
+ * Chính sách xử lý lỗi cho MỘT message:
+ *
+ *   handle() thành công                  -> trả về (offset được tính là đã xử lý)
+ *   InvalidEventError                    -> dead-letter ngay
+ *   lỗi khác, còn lượt                   -> chờ gấp đôi rồi gọi lại handle()
+ *   lỗi khác, hết lượt                   -> dead-letter, trả về
+ *   ứng dụng tắt trong lúc chờ           -> ném lỗi, message được giao lại
+ *   gửi dead-letter cũng lỗi             -> ném lỗi, message được giao lại
+ *
+ * Retry diễn ra ngay trong tiến trình, nên trong lúc chờ partition đó đứng lại
+ * (message sau phải đợi), đổi lại giữ được thứ tự.
+ */
 export class MessageProcessor {
   constructor(private readonly deps: ProcessorDeps) {}
 
@@ -65,6 +80,10 @@ export class MessageProcessor {
     }
   }
 
+  /**
+   * Gửi nguyên key và value sang topic .dlt, thêm header x-* ghi nguồn gốc và lỗi.
+   * Chỉ coi là xong khi gửi được: nếu không thì ném lỗi để không mất message.
+   */
   private async deadLetter(
     def: Processable,
     message: IncomingMessage,

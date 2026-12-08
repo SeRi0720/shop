@@ -1,8 +1,17 @@
+/**
+ * Cấu hình Kafka đọc từ biến môi trường. Giá trị trống hoặc sai thì dùng mặc định,
+ * không ném lỗi: cấu hình Kafka không được làm backend không khởi động được.
+ */
 export interface KafkaConfig {
+  /** KAFKA_ENABLED (mặc định true). false: không kết nối, publish() bỏ qua im lặng. */
   enabled: boolean;
+  /** KAFKA_BROKERS, cách nhau bằng dấu phẩy (mặc định 127.0.0.1:9092). */
   brokers: string[];
+  /** KAFKA_CLIENT_ID: tên instance phía broker, để phân biệt khi xem log và Kafka UI. */
   clientId: string;
+  /** KAFKA_CONSUMERS_ENABLED (mặc định true). false: instance này chỉ publish. */
   consumersEnabled: boolean;
+  /** KAFKA_RETRY_BASE_MS (mặc định 1000): thời gian chờ trước lần thử lại đầu tiên. */
   retryBaseMs: number;
 }
 

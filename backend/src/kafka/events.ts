@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { plainToInstance } from 'class-transformer';
 import { IsIn, IsInt, IsISO8601, Min, validateSync } from 'class-validator';
 
+/**
+ * Khuôn chung của mọi sự kiện trên Kafka. value của message là JSON của envelope này.
+ * Bên gửi tạo bằng buildEnvelope(), bên nhận kiểm tra bằng parseEnvelope().
+ */
 export interface EventEnvelope<T = unknown> {
+  /** Định danh sự kiện, là khóa chống trùng ở consumer (bảng processed_events). */
   eventId: string;
   type: string;
   version: number;
@@ -10,6 +15,7 @@ export interface EventEnvelope<T = unknown> {
   data: T;
 }
 
+/** Message sai hợp đồng. Thử lại cũng không đúng hơn, nên MessageProcessor đưa thẳng vào .dlt. */
 export class InvalidEventError extends Error {
   constructor(message: string) {
     super(message);
@@ -19,6 +25,7 @@ export class InvalidEventError extends Error {
 
 export const EVENT_VERSION = 1;
 
+/** eventId mặc định ngẫu nhiên; truyền vào khi cần suy ra cố định từ sự kiện gốc (nấc 1). */
 export function buildEnvelope<T>(
   type: string,
   data: T,
@@ -33,6 +40,10 @@ export function buildEnvelope<T>(
   };
 }
 
+/**
+ * Chép thông tin chính ra header để xem được mà không phải mở value (Kafka UI, message ở .dlt).
+ * Consumer đọc từ value, không dựa vào header.
+ */
 export function envelopeHeaders(e: EventEnvelope): Record<string, string> {
   return {
     'event-id': e.eventId,
@@ -46,6 +57,7 @@ export function envelopeHeaders(e: EventEnvelope): Record<string, string> {
 
 export const ORDER_CREATED = 'order.created';
 
+/** Hợp đồng dữ liệu của order.created: OrderService gửi, NotificationService đọc. */
 export class OrderCreatedData {
   @IsInt() @Min(1) orderId!: number;
   @IsInt() @Min(1) userId!: number;
@@ -55,6 +67,11 @@ export class OrderCreatedData {
   @IsISO8601() createdAt!: string;
 }
 
+/**
+ * Kiểm tra lần lượt: có value, JSON hợp lệ, eventId, type, version, occurredAt, data.
+ * Sai ở bước nào cũng ném InvalidEventError (không retry).
+ * whitelist: trường lạ trong data bị bỏ đi.
+ */
 export function parseEnvelope<T extends object>(
   raw: string | null,
   expectedType: string,

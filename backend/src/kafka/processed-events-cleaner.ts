@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 
+// Giữ dấu lâu hơn thời gian topic giữ message: còn message để phát lại thì còn dấu để chặn trùng.
 export const RETENTION_DAYS = 14; // lâu hơn retention 7 ngày của topic (quyết định 8)
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -11,6 +12,7 @@ export class ProcessedEventsCleaner {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Chạy hằng ngày lúc 3 giờ theo giờ của tiến trình. Lỗi chỉ ghi log, lần sau dọn tiếp. */
   @Cron(CronExpression.EVERY_DAY_AT_3AM)
   async run(): Promise<void> {
     try {

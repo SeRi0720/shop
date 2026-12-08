@@ -20,16 +20,29 @@ import { readKafkaConfig, type KafkaConfig } from './kafka.config';
 import { TOPIC_SPECS } from './kafka.constants';
 import { MessageProcessor } from './message-processor';
 
+/** Mô tả một consumer do module nghiệp vụ đăng ký. */
 export interface ConsumerDefinition {
   groupId: string;
   topic: string;
   /** Topic dead-letter của consumer này (quyết định 9). */
   dltTopic: string;
+  /** Xử lý nghiệp vụ. Ném lỗi để được thử lại (InvalidEventError thì vào dead-letter luôn). */
   handle(message: IncomingMessage): Promise<void>;
 }
 
 const MAX_BACKOFF_MS = 30_000;
 
+/**
+ * Quản lý vòng đời kết nối Kafka của một instance backend.
+ *
+ * Khởi động:
+ *   1. onModuleInit của module nghiệp vụ gọi registerConsumer() (mới chỉ ghi vào danh sách).
+ *   2. onApplicationBootstrap chạy connectLoop() ở nền.
+ *   3. connectOnce(): nối producer -> tạo topic -> chạy consumer.
+ *
+ * Chạy: publish() gửi sự kiện; mỗi message nhận về đi qua MessageProcessor.
+ * Tắt: onApplicationShutdown ngắt consumer rồi producer.
+ */
 @Injectable()
 export class KafkaService
   implements EventBus, OnApplicationBootstrap, OnApplicationShutdown
@@ -39,12 +52,15 @@ export class KafkaService
 
   private client?: KafkaClient;
   private producer?: KafkaProducer;
+  // Cờ ghi nhớ bước đã xong, để connectLoop thử lại không làm lại từ đầu.
   private topicsReady = false;
   private producerReady = false;
   private stopping = false;
+  // Đánh thức các lần sleep đang chờ khi ứng dụng tắt.
   private readonly abort = new AbortController();
   private readonly processor: MessageProcessor;
 
+  // definitions: đã đăng ký; started: đã chạy; consumers: đối tượng cần ngắt khi tắt.
   private readonly definitions: ConsumerDefinition[] = [];
   private readonly started = new Set<ConsumerDefinition>();
   private readonly consumers: KafkaConsumer[] = [];
@@ -57,6 +73,8 @@ export class KafkaService
       KAFKA_CONSUMERS_ENABLED: config.get<string>('KAFKA_CONSUMERS_ENABLED'),
       KAFKA_RETRY_BASE_MS: config.get<string>('KAFKA_RETRY_BASE_MS'),
     });
+    // Một processor dùng chung cho mọi consumer. Mặc định: 1 lần đầu + 3 lần thử lại
+    // (chờ 1s, 2s, 4s). Phụ thuộc được truyền vào để test không cần Kafka thật.
     this.processor = new MessageProcessor({
       baseDelayMs: this.cfg.retryBaseMs,
       maxRetries: 3,
@@ -73,6 +91,10 @@ export class KafkaService
     });
   }
 
+  /**
+   * Dùng cho /api/health. Đây là cờ nội bộ: bật sau khi nối xong, chỉ hạ khi ứng dụng tắt,
+   * nên không phản ánh việc broker chết sau đó.
+   */
   get isReady(): boolean {
     return this.producerReady;
   }
@@ -91,6 +113,10 @@ export class KafkaService
     void this.connectLoop();
   }
 
+  /**
+   * Gửi một sự kiện. value = JSON của envelope, header chép từ envelope.
+   * KAFKA_ENABLED=false: bỏ qua im lặng. Chưa nối xong: ném lỗi, không xếp hàng chờ.
+   */
   async publish<T>(
     topic: string,
     envelope: EventEnvelope<T>,
@@ -128,6 +154,10 @@ export class KafkaService
 
   // ---- kết nối ở nền ----
 
+  /**
+   * Thử connectOnce() đến khi thành công, chờ 2s, 4s, 8s... tối đa 30s.
+   * Thành công thì thoát vòng; việc nối lại về sau do thư viện lo.
+   */
   private async connectLoop(): Promise<void> {
     let backoff = 2_000;
     while (!this.stopping) {
@@ -146,6 +176,7 @@ export class KafkaService
 
   /** Mỗi bước idempotent: lần thử lại chỉ làm phần còn thiếu. */
   private async connectOnce(): Promise<void> {
+    // Bước 1: tạo client (một lần) và nối producer.
     const client = (this.client ??= createKafkaClient(this.cfg, {
       warn: (m) => this.logger.warn(m),
       error: (m) => this.logger.error(m),
@@ -162,6 +193,7 @@ export class KafkaService
       this.producer = producer;
     }
 
+    // Bước 2: tạo topic. Phải xong trước khi publish hay subscribe.
     if (!this.topicsReady) {
       await this.ensureTopics(client);
       this.topicsReady = true;
@@ -171,6 +203,7 @@ export class KafkaService
       this.logger.log('Kafka producer sẵn sàng');
     }
 
+    // Bước 3: chạy consumer, sau cùng. Publish đã dùng được dù bước này còn lỗi.
     if (this.cfg.consumersEnabled) {
       await this.startPendingConsumers(client);
     } else if (this.definitions.length > 0) {
@@ -192,6 +225,10 @@ export class KafkaService
     }
   }
 
+  /**
+   * Mỗi định nghĩa có một đối tượng consumer riêng, thuộc group riêng. Chạy nhiều instance thì
+   * Kafka chia partition giữa các consumer cùng group và chia lại (rebalance) khi một bên rời đi.
+   */
   private async startPendingConsumers(client: KafkaClient): Promise<void> {
     for (const def of this.definitions) {
       if (this.started.has(def)) continue;
@@ -220,6 +257,9 @@ export class KafkaService
 
   // ---- tắt an toàn (cần app.enableShutdownHooks()) ----
 
+  // Thứ tự: đặt cờ dừng và đánh thức sleep, ngắt consumer, rồi ngắt producer.
+  // producerReady = false ngay từ đầu: handler đang dở mà cần publish sẽ lỗi, MessageProcessor
+  // thấy đang tắt thì ném ra để message không bị coi là xong và được giao lại sau.
   async onApplicationShutdown(signal?: string): Promise<void> {
     this.stopping = true;
     this.producerReady = false;
