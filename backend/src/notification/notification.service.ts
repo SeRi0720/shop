@@ -17,9 +17,16 @@ import {
   type NotificationData,
 } from './notification.events';
 
+// Hai consumer group riêng, mỗi group có offset riêng. Tên group cũng là cột consumer
+// trong processed_events.
 export const BUILDER_GROUP = 'shop.notification-builder';
 export const SENDER_GROUP = 'shop.notification-sender';
 
+/**
+ * Hai consumer nối tiếp: order.created -> notification -> các kênh.
+ * Cả hai theo cùng khuôn: kiểm tra message -> runOnce() chống trùng -> tạo hiệu ứng.
+ * Lỗi cứ để ném ra: MessageProcessor lo retry và dead-letter.
+ */
 @Injectable()
 export class NotificationService implements OnModuleInit {
   constructor(
@@ -30,6 +37,7 @@ export class NotificationService implements OnModuleInit {
     private readonly channels: NotificationChannel[],
   ) {}
 
+  /** Mới chỉ đăng ký; KafkaService chạy consumer sau khi ứng dụng khởi động và nối được Kafka. */
   onModuleInit(): void {
     this.kafka.registerConsumer({
       groupId: BUILDER_GROUP,
@@ -61,9 +69,11 @@ export class NotificationService implements OnModuleInit {
         totalAmount: event.data.totalAmount,
         paymentMethod: event.data.paymentMethod,
       };
+      // eventId suy ra từ sự kiện gốc: nếu nấc 1 gửi lại, nấc 2 nhận ra trùng.
       const notification = buildEnvelope(NOTIFICATION, data, {
         eventId: deriveAdminNewOrderEventId(event.eventId),
       });
+      // key = orderId: các message của cùng một đơn vào cùng partition.
       await this.bus.publish(
         TOPICS.NOTIFICATION,
         notification,

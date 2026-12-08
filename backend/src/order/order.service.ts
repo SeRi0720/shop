@@ -99,6 +99,7 @@ export class OrderService {
     private readonly products: ProductService,
     private readonly payments: PaymentService,
     private readonly vnpay: VnpayService,
+    // Chỉ dùng giao diện publish (../kafka/event-bus.ts), không biết gì về consumer phía sau.
     @Inject(EVENT_BUS) private readonly events: EventBus,
   ) {}
 
@@ -205,6 +206,8 @@ export class OrderService {
     });
     const { orderId, vnpayPayment } = committed;
 
+    // ĐIỂM BẮT ĐẦU LUỒNG KAFKA. Đặt SAU khi transaction đã commit: đơn bị rollback thì không có
+    // sự kiện. Đơn VNPay cũng phát ở đây, tức là lúc tạo đơn, chưa chờ thanh toán.
     this.publishOrderCreated(orderId, () => ({
       orderId,
       userId,
@@ -226,6 +229,15 @@ export class OrderService {
     return { ...view, paymentUrl };
   }
 
+  /**
+   * Gửi order.created (key = orderId) theo kiểu "gửi rồi đi tiếp": không await, để Kafka chậm
+   * hay chết không làm chậm hay làm hỏng việc đặt đơn. Mọi lỗi, kể cả lỗi dựng sự kiện, chỉ
+   * ghi log.
+   *
+   * Đổi lại: gửi lỗi (hoặc process chết trước khi gửi xong) thì đơn vẫn có nhưng không có
+   * thông báo, và không có cơ chế gửi bù (không dùng transactional outbox).
+   * Tiếp theo: NotificationService nấc 1 (../notification/notification.service.ts).
+   */
   private publishOrderCreated(
     orderId: number,
     buildData: () => OrderCreatedData,

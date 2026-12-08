@@ -34,3 +34,4 @@ backend/scripts
 *.pem
 *.key
 nginx/certs/
+docs

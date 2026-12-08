@@ -9,6 +9,7 @@ export class LogChannel implements NotificationChannel {
   readonly name = 'log';
   private readonly logger = new Logger('Notification');
 
+  /** Đứng sau kênh socket, nên có dòng log này nghĩa là các kênh trước đã chạy không lỗi. */
   send(event: EventEnvelope<NotificationData>): Promise<void> {
     this.logger.log(
       JSON.stringify({

@@ -71,6 +71,7 @@ export class ChatGateway
     }
   }
 
+  // Admin vào chung phòng ROOM_ADMINS; đây cũng là phòng nhận thông báo đơn mới.
   async handleConnection(socket: Socket) {
     const { id, role } = socket.data.user as SocketUser;
     await socket.join(role === 'ADMIN' ? ROOM_ADMINS : customerRoom(id));
@@ -125,6 +126,12 @@ export class ChatGateway
     }
   }
 
+  /**
+   * ĐIỂM CUỐI LUỒNG KAFKA phía backend: SocketChannel (../notification/socket.channel.ts) gọi
+   * hàm này qua giao diện AdminEmitter. Phát tới mọi socket trong phòng admins; có
+   * RedisIoAdapter thì tới cả admin đang nối vào instance khác. Không chờ trình duyệt xác nhận.
+   * Ném lỗi khi server chưa khởi tạo để consumer retry thay vì coi như đã gửi.
+   */
   emitToAdmins(event: string, payload: unknown): void {
     if (!this.server) throw new Error('Socket server chưa khởi tạo');
     this.server.to(ROOM_ADMINS).emit(event, payload);
