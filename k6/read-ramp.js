@@ -1,5 +1,7 @@
 // Đo đường đọc công khai theo tốc độ đến cố định (QĐ 22). 1 iteration = 4 request (như read.js) => req/s = 4 x iteration/s.
-// CHẠY (PowerShell, máy chính): k6 run -e HOST=192.168.99.144 -e RATES=50,100,200 -e STEP=90 -e WARM=90 --summary-export measure\k6\R4-run1.json k6\read-ramp.js
+// CHẠY (PowerShell, máy chính), RATES khóa 08/12/2026 (WEEK_13_PLAN mục 5); WARM=90 chỉ khi cache bật:
+//   k6 run -e HOST=192.168.99.144 -e RATES="80,120,160,200,300,350,400,600,800,1000" -e STEP=90 -e WARM=90 --summary-export measure\k6\R4-run1.json k6\read-ramp.js
+//   uv run python -X utf8 scripts\analyze_read_ramp.py measure\k6\R4-run1.json 80,120,160,200,300,350,400,600,800,1000 90
 // Tham số: RATES (iteration/s mỗi bậc), STEP (giây/bậc), WARM (giây khởi động ở RATES[0], tag step=warm, dùng cho cache), PRE_VUS, MAX_VUS.
 // Kiểm sau lượt: dropped_iterations > 0 hoặc vus_max chạm MAX_VUS => k6 hết VU, số là cận dưới.
 import http from "k6/http";
@@ -7,7 +9,7 @@ import { check, fail } from "k6";
 import exec from "k6/execution";
 
 const BASE = __ENV.BASE_URL || `https://${__ENV.HOST}/api`;
-const RATES = (__ENV.RATES || "50,100,200")
+const RATES = (__ENV.RATES || "80,120,160,200,300,350,400,600,800,1000")
   .split(",")
   .map((s) => Number(s.trim()));
 const STEP = Number(__ENV.STEP || 90);
