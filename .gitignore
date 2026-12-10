@@ -35,3 +35,4 @@ backend/scripts
 *.key
 nginx/certs/
 docs
+e2e-summary.json
