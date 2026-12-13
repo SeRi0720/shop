@@ -1,3 +1,4 @@
+/** Khuôn sự kiện (envelope), tạo và kiểm tra sự kiện */
 import { randomUUID } from 'node:crypto';
 import { plainToInstance } from 'class-transformer';
 import { IsIn, IsInt, IsISO8601, Min, validateSync } from 'class-validator';

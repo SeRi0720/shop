@@ -38,7 +38,7 @@ export class IdempotencyService {
     }
 
     try {
-      await effect();
+      await effect(); // effect: Nấc 1: gửi thông báo sang topic notification; Nấc 2: gửi thông báo qua Socket và Log.
       return 'processed';
     } catch (error) {
       await this.prisma.processedEvent

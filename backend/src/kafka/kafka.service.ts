@@ -24,7 +24,7 @@ import { MessageProcessor } from './message-processor';
 export interface ConsumerDefinition {
   groupId: string;
   topic: string;
-  /** Topic dead-letter của consumer này (quyết định 9). */
+  /** Topic dead-letter của consumer này. */
   dltTopic: string;
   /** Xử lý nghiệp vụ. Ném lỗi để được thử lại (InvalidEventError thì vào dead-letter luôn). */
   handle(message: IncomingMessage): Promise<void>;
@@ -109,7 +109,7 @@ export class KafkaService
       this.logger.log('KAFKA_ENABLED=false: không mở kết nối Kafka');
       return;
     }
-    // KHÔNG await: backend không được chờ hay sập vì Kafka (quyết định 13).
+    // KHÔNG await: backend không được chờ hay sập vì Kafka.
     void this.connectLoop();
   }
 

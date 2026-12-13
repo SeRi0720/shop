@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
 export function ChatPage() {
   const { user } = useAuth()
   if (!user) return null // ProtectedRoute đã chặn; chỉ để thu hẹp kiểu
-  // Admin dùng hộp thư riêng (quyết định 15)
+  // Admin dùng hộp thư riêng
   if (user.role === "ADMIN") return <Navigate to="/admin/chat" replace />
   return <CustomerChat userId={user.id} />
 }

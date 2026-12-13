@@ -19,7 +19,7 @@ import type {
 const VN_LOCAL = Prisma.sql`((o.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh')`;
 const BOUND_TYPE = Prisma.raw('timestamp');
 
-/** Quy tắc doanh thu (quyết định 8): trạng thái đơn VÀ có payment SUCCESS. EXISTS để nhiều dòng payment không nhân đôi. */
+/** Quy tắc doanh thu: trạng thái đơn VÀ có payment SUCCESS. EXISTS để nhiều dòng payment không nhân đôi. */
 const REVENUE_ORDER = Prisma.sql`o.status IN ('PAID', 'SHIPPING', 'COMPLETED')
   AND EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.id AND p.status = 'SUCCESS')`;
 

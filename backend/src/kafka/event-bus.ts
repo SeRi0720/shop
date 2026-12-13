@@ -1,7 +1,7 @@
 import type { EventEnvelope } from './events';
 
 /**
- * Giao diện publish. Module nghiệp vụ phụ thuộc vào đây, không phụ thuộc thư viện Kafka.
+ * Giao diện publish mà module nghiệp vụ dùng. Module nghiệp vụ phụ thuộc vào đây, không phụ thuộc thư viện Kafka.
  * KafkaService là bản cài đặt thật (xem kafka.module.ts).
  *
  * key quyết định partition: cùng key thì cùng partition, giữ thứ tự.

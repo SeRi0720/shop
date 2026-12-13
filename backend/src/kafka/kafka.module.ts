@@ -1,3 +1,4 @@
+/** Đóng gói các thành phần thành module NestJS */
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EVENT_BUS } from './event-bus';

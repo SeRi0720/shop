@@ -1,3 +1,4 @@
+/** Nối KafkaModule, ChatModule, danh sách kênh */
 import { Module } from '@nestjs/common';
 import { ChatGateway } from '../chat/chat.gateway';
 import { ChatModule } from '../chat/chat.module';

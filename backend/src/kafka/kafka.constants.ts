@@ -1,5 +1,5 @@
 /**
- * Tên topic. Mỗi topic chính có một topic dead-letter (.dlt) chứa message xử lý không được;
+ * Tên topic và cấu hình topic. Mỗi topic chính có một topic dead-letter (.dlt) chứa message xử lý không được;
  * không có consumer cho .dlt, xem và phát lại thủ công.
  */
 export const TOPICS = {

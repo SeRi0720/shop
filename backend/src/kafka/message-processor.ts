@@ -1,3 +1,4 @@
+/** Chính sách retry và dead-letter cho từng message */
 import { InvalidEventError } from './events';
 import type { IncomingMessage } from './kafka.client';
 
