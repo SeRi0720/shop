@@ -45,8 +45,9 @@ const MAX_ERROR_HEADER = 500;
  *   ứng dụng tắt trong lúc chờ           -> ném lỗi, message được giao lại
  *   gửi dead-letter cũng lỗi             -> ném lỗi, message được giao lại
  *
- * Retry diễn ra ngay trong tiến trình, nên trong lúc chờ partition đó đứng lại
- * (message sau phải đợi), đổi lại giữ được thứ tự.
+ * Retry diễn ra ngay trong tiến trình. Consumer xử lý tuần tự (partitionsConsumedConcurrently = 1)
+ * nên trong lúc chờ, MỌI partition consumer này đang giữ đều đứng lại (group khác không ảnh hưởng);
+ * đổi lại giữ được thứ tự.
  */
 export class MessageProcessor {
   constructor(private readonly deps: ProcessorDeps) {}

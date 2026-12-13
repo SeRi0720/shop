@@ -3,7 +3,7 @@ import type { EventEnvelope } from '../kafka/events';
 import type { NotificationChannel } from './notification-channel';
 import type { NotificationData } from './notification.events';
 
-/** Kênh (a): một dòng JSON có cấu trúc. Chỉ có id và số liệu đơn, không có thông tin cá nhân. */
+/** Kênh 2 (log): một dòng JSON có cấu trúc. Chỉ có id và số liệu đơn, không có thông tin cá nhân. */
 @Injectable()
 export class LogChannel implements NotificationChannel {
   readonly name = 'log';

@@ -10,7 +10,7 @@ import type { NotificationData } from './notification.events';
 // Phải khớp NEW_ORDER_EVENT ở frontend (features/notification/admin-new-order.ts).
 export const SOCKET_EVENT = 'notification:new';
 
-/** Kênh (b): Socket.IO tới phòng admins. Giao diện admin lắng nghe SOCKET_EVENT. */
+/** Kênh 1 (socket): Socket.IO tới phòng admins. Giao diện admin lắng nghe SOCKET_EVENT. */
 @Injectable()
 export class SocketChannel implements NotificationChannel {
   readonly name = 'socket';

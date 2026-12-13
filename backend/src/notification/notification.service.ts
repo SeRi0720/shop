@@ -59,7 +59,7 @@ export class NotificationService implements OnModuleInit {
    * Chỉ dùng dữ liệu trong sự kiện, không truy vấn bảng của module khác.
    */
   async buildFromOrderCreated(message: IncomingMessage): Promise<void> {
-    const event = parseOrderCreated(message.value); // sai hợp đồng -> InvalidEventError (không retry)
+    const event = parseOrderCreated(message.value); // kiểm tra message có đúng khuôn không, sai hợp đồng -> InvalidEventError (không retry)
 
     await this.idempotency.runOnce(BUILDER_GROUP, event.eventId, async () => {
       const data: NotificationData = {

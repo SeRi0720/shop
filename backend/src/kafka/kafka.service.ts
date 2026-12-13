@@ -238,7 +238,7 @@ export class KafkaService
         await consumer.subscribe({ topics: [def.topic] });
         await consumer.run({
           eachMessage: async ({ topic, partition, message }) => {
-            // Resolve = xong hoặc đã vào dead-letter (thư viện lưu offset); ném lỗi = không commit.
+            // Resolve = xong hoặc đã vào dead-letter (thư viện lưu offset); ném lỗi = không commit, và thư viện giao lại message này
             await this.processor.process(
               def,
               toIncoming(topic, partition, message),
@@ -258,7 +258,7 @@ export class KafkaService
   // ---- tắt an toàn (cần app.enableShutdownHooks()) ----
 
   // Thứ tự: đặt cờ dừng và đánh thức sleep, ngắt consumer, rồi ngắt producer.
-  // producerReady = false ngay từ đầu: handler đang dở mà cần publish sẽ lỗi, MessageProcessor
+  // producerReady = false ngay từ đầu: handler nấc 1 đang dở mà cần publish sẽ lỗi, MessageProcessor
   // thấy đang tắt thì ném ra để message không bị coi là xong và được giao lại sau.
   async onApplicationShutdown(signal?: string): Promise<void> {
     this.stopping = true;
