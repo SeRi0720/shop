@@ -1,5 +1,5 @@
 /**
- * Cấu hình Kafka đọc từ biến môi trường. Giá trị trống dùng mặc định; giá trị lạ của biến boolean được coi là true,
+ * Cấu hình Kafka (đọc từ biến môi trường). Giá trị trống dùng mặc định; giá trị lạ của biến boolean được coi là true,
  * không ném lỗi: cấu hình Kafka không được làm backend không khởi động được.
  */
 export interface KafkaConfig {

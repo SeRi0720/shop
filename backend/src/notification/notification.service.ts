@@ -62,6 +62,7 @@ export class NotificationService implements OnModuleInit {
     const event = parseOrderCreated(message.value); // kiểm tra message có đúng khuôn không, sai hợp đồng -> InvalidEventError (không retry)
 
     await this.idempotency.runOnce(BUILDER_GROUP, event.eventId, async () => {
+      // cơ chế chống trùng
       const data: NotificationData = {
         kind: KIND_ADMIN_NEW_ORDER,
         causationId: event.eventId,
@@ -71,6 +72,7 @@ export class NotificationService implements OnModuleInit {
       };
       // eventId suy ra từ sự kiện gốc: nếu nấc 1 gửi lại, nấc 2 nhận ra trùng.
       const notification = buildEnvelope(NOTIFICATION, data, {
+        // dựng thông báo và gửi
         eventId: deriveAdminNewOrderEventId(event.eventId),
       });
       // key = orderId: các message của cùng một đơn vào cùng partition.
