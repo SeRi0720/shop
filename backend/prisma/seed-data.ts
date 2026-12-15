@@ -41,7 +41,7 @@ export const products: SeedProduct[] = [
     description:
       'Laptop mỏng nhẹ, pin lâu, phù hợp học tập và làm việc di động.',
     price: 32990000,
-    stock: 15,
+    stock: 150,
     category: 'Laptop',
     brand: 'Apple',
     specs: {
@@ -56,7 +56,7 @@ export const products: SeedProduct[] = [
     name: 'MacBook Pro 14 inch M4 Pro 24GB/512GB',
     description: 'Laptop hiệu năng cao cho lập trình, đồ họa và dựng video.',
     price: 52990000,
-    stock: 6,
+    stock: 60,
     category: 'Laptop',
     brand: 'Apple',
     specs: {
@@ -71,7 +71,7 @@ export const products: SeedProduct[] = [
     name: 'Dell XPS 13 Plus 32GB/1TB',
     description: 'Laptop cao cấp thiết kế liền khối, màn hình viền mỏng.',
     price: 45990000,
-    stock: 8,
+    stock: 80,
     category: 'Laptop',
     brand: 'Dell',
     specs: {
@@ -86,7 +86,7 @@ export const products: SeedProduct[] = [
     name: 'Asus Zenbook 14 OLED UX3405 Ultra 7',
     description: 'Ultrabook màn hình OLED, nhẹ dưới 1,3 kg.',
     price: 28990000,
-    stock: 12,
+    stock: 120,
     category: 'Laptop',
     brand: 'Asus',
     specs: {
@@ -101,7 +101,7 @@ export const products: SeedProduct[] = [
     name: 'Asus ROG Strix G16 RTX 4060',
     description: 'Laptop gaming hiệu năng mạnh, tản nhiệt tốt.',
     price: 34990000,
-    stock: 7,
+    stock: 70,
     category: 'Laptop',
     brand: 'Asus',
     specs: {
@@ -116,7 +116,7 @@ export const products: SeedProduct[] = [
     name: 'Lenovo ThinkPad E14 Gen 6 Ryzen 7',
     description: 'Laptop doanh nghiệp bền bỉ, bàn phím tốt.',
     price: 21990000,
-    stock: 14,
+    stock: 140,
     category: 'Laptop',
     brand: 'Lenovo',
     specs: {
@@ -131,7 +131,7 @@ export const products: SeedProduct[] = [
     name: 'Lenovo Legion 5 15 RTX 4050',
     description: 'Laptop gaming tầm trung, màn hình tần số quét cao.',
     price: 26990000,
-    stock: 0,
+    stock: 20,
     category: 'Laptop',
     brand: 'Lenovo',
     specs: {
@@ -163,7 +163,7 @@ export const products: SeedProduct[] = [
     name: 'iPhone 16 Pro Max 256GB',
     description: 'Phiên bản cao cấp nhất, màn hình lớn, camera tele.',
     price: 34990000,
-    stock: 10,
+    stock: 100,
     category: 'Điện thoại',
     brand: 'Apple',
     specs: {
@@ -192,7 +192,7 @@ export const products: SeedProduct[] = [
     name: 'Samsung Galaxy S24 Ultra 256GB',
     description: 'Flagship Android với bút S Pen và camera zoom xa.',
     price: 28990000,
-    stock: 11,
+    stock: 110,
     category: 'Điện thoại',
     brand: 'Samsung',
     specs: {
@@ -207,7 +207,7 @@ export const products: SeedProduct[] = [
     name: 'Samsung Galaxy S24 FE 128GB',
     description: 'Dòng flagship rút gọn, giá dễ tiếp cận.',
     price: 15990000,
-    stock: 18,
+    stock: 180,
     category: 'Điện thoại',
     brand: 'Samsung',
     specs: {
@@ -239,7 +239,7 @@ export const products: SeedProduct[] = [
     name: 'iPad Air 11 inch M2 128GB Wi-Fi',
     description: 'Máy tính bảng mạnh mẽ, hỗ trợ Apple Pencil Pro.',
     price: 16990000,
-    stock: 14,
+    stock: 140,
     category: 'Máy tính bảng',
     brand: 'Apple',
     specs: {
@@ -267,7 +267,7 @@ export const products: SeedProduct[] = [
     name: 'Samsung Galaxy Tab S9 FE 6GB/128GB',
     description: 'Máy tính bảng Android kèm bút S Pen, chống nước IP68.',
     price: 9990000,
-    stock: 16,
+    stock: 160,
     category: 'Máy tính bảng',
     brand: 'Samsung',
     specs: {
@@ -387,7 +387,7 @@ export const products: SeedProduct[] = [
     name: 'Chuột Logitech M170 (ngừng kinh doanh)',
     description: 'Sản phẩm mẫu đã ẩn, dùng để thử chức năng ẩn/hiện.',
     price: 190000,
-    stock: 5,
+    stock: 50,
     category: 'Phụ kiện',
     brand: 'Logitech',
     specs: { 'Kết nối': 'USB receiver 2.4 GHz' },
