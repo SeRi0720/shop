@@ -1,38 +1,37 @@
-.vscode/ 
-
 # bí mật 
-.env 
-.env.* 
-!.env.example 
-
-# thư viện và file sinh ra 
-node_modules/ 
-dist/ 
-coverage/ 
-generated/ 
-
-# ảnh sản phẩm tải lên khi dev 
-uploads/ 
-
-# khác 
-*.log 
-Thumbs.db 
-*.dbml 
-/generated/prisma 
-.agents 
-.claude 
-.windsurf 
-/generated 
-/img  
-skills-lock.json 
-*.tsbuildinfo
-/uploads
-backend/scripts
-/measure
-*.csv
-*.out
+.env
+.env.*
+!.env.example
 *.pem
 *.key
 nginx/certs/
-docs
-e2e-summary.json
+
+# thư viện và file sinh ra 
+node_modules/
+dist/
+coverage/
+generated/
+*.tsbuildinfo
+*.log
+.eslintcache
+
+# ảnh sản phẩm tải lên khi dev 
+uploads/
+/measure/
+*.dump
+
+docs/*
+!docs/erd.dbml
+
+.vscode/
+.agents
+.claude
+.windsurf
+Thumbs.db
+*.dbml
+skills-lock.json
+
+backend/scripts
+
+schema.sql
+/img 
