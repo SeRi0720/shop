@@ -18,6 +18,7 @@ generated/
 # ảnh sản phẩm tải lên khi dev 
 uploads/
 /measure/
+scripts/
 *.dump
 
 docs/*
@@ -30,8 +31,6 @@ docs/*
 Thumbs.db
 *.dbml
 skills-lock.json
-
-backend/scripts
 
 schema.sql
 /img 
