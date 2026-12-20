@@ -19,6 +19,7 @@ generated/
 uploads/
 /measure/
 scripts/
+k6/
 *.dump
 
 docs/*
