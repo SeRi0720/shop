@@ -88,7 +88,7 @@ sudo usermod -aG docker $USER
 
 ```bash
 docker compose version
-git clone -b demo https://github.com/SeRi0720/shop.git
+git clone https://github.com/SeRi0720/shop.git
 cd shop
 ```
 
