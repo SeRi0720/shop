@@ -34,4 +34,6 @@ Thumbs.db
 skills-lock.json
 
 schema.sql
-/img 
+docker-compose.kafka-cluster.yml
+docker-compose.measure.yml
+/img
