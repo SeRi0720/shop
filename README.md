@@ -14,44 +14,47 @@ Hướng dẫn dưới đây triển khai toàn bộ hệ thống lên một má
 
 ## 1. Chuẩn bị máy ảo
 
-Tạo máy ảo bằng VirtualBox, VMware hoặc Hyper-V:
+Tạo máy ảo bằng VMware Workstation (**File → New Virtual Machine → Typical**):
 
-| Hạng mục     | Yêu cầu                                  |
-| ------------ | ---------------------------------------- |
-| Hệ điều hành | Ubuntu Server LTS                        |
-| CPU, RAM     | 4 vCPU, 4 GB RAM, swap 2 GB              |
-| Đĩa          | Từ 30 GB                                 |
-| Mạng         | **Bridged**, có Internet, IP LAN cố định |
+| Hạng mục     | Yêu cầu                     |
+| ------------ | --------------------------- |
+| Hệ điều hành | Ubuntu Server LTS           |
+| CPU, RAM     | 4 vCPU, 4 GB RAM, swap 2 GB |
+| Đĩa          | Từ 30 GB                    |
+| Mạng         | **NAT**, có Internet        |
 
-Khi cài Ubuntu, chọn **Install OpenSSH server**. Chế độ mạng NAT chỉ cho máy vật lý truy cập, nên dùng Bridged nếu muốn máy khác trong LAN vào được.
+Khi cài Ubuntu, chọn **Install OpenSSH server** (không cần import SSH key). Với NAT của VMware, máy chính truy cập được vào máy ảo. Muốn máy khác trong LAN truy cập thì dùng Bridged và lấy địa chỉ, gateway theo router.
 
 ### Đặt IP cố định
 
-Cách đơn giản nhất là đặt DHCP reservation trên router. Nếu cấu hình ngay trên máy ảo, xem tên card mạng và gateway:
+Thực hiện trên **console của máy ảo trong VMware**, vì SSH sẽ mất kết nối khi đổi IP. Xem tên card mạng, IP và gateway:
 
 ```bash
 ip -4 addr
 ip route | grep default
 ```
 
-Tạo file netplan (thay `enp0s3`, địa chỉ và gateway theo mạng của bạn):
+Tạo file netplan. Thay `ens33` bằng tên card của bạn, `192.168.99` bằng dải mạng đang thấy. Gateway và DNS của NAT thường có đuôi `.2`. Chọn IP ngoài dải DHCP (mặc định `.128` đến `.254`).
 
 ```bash
-sudo tee /etc/netplan/99-static.yaml > /dev/null <<EOT
+sudo tee /etc/netplan/00-installer-config.yaml > /dev/null <<EOT
 network:
   version: 2
   ethernets:
-    enp0s3:
+    ens33:
       dhcp4: false
-      addresses: [192.168.1.50/24]
+      dhcp6: false
+      addresses: [192.168.99.146/24]
       routes:
         - to: default
-          via: 192.168.1.1
+          via: 192.168.99.2
       nameservers:
-        addresses: [1.1.1.1, 8.8.8.8]
+        addresses: [192.168.99.2, 8.8.8.8]
 EOT
-sudo chmod 600 /etc/netplan/99-static.yaml
-sudo netplan try
+sudo chmod 600 /etc/netplan/00-installer-config.yaml
+sudo netplan apply
+ip -4 addr show ens33
+ping -c 3 google.com
 ```
 
 ### Kiểm tra swap và đĩa
@@ -75,24 +78,36 @@ Nếu `/` nhỏ hơn nhiều so với đĩa đã cấp (thường gặp khi Ubun
 sudo lvextend -r -l +100%FREE /dev/ubuntu-vg/ubuntu-lv
 ```
 
-## 2. Cài phần mềm và clone repo
+## 2. Cài phần mềm và chép mã nguồn
+
+### 2.1. Cài phần mềm (trên máy ảo)
 
 ```bash
 sudo apt update
-sudo apt install -y git curl openssl mkcert libnss3-tools ufw
+sudo apt install -y curl openssl mkcert libnss3-tools ufw
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER
 ```
 
-Đăng xuất rồi đăng nhập lại, sau đó:
+Đăng xuất rồi đăng nhập lại, kiểm tra bằng `docker compose version`.
 
-```bash
-docker compose version
-git clone https://github.com/SeRi0720/shop.git
-cd shop
+### 2.2. Chép file zip từ máy chính (Windows)
+
+Mở thư mục chứa file `shop.zip`, gõ `powershell` vào thanh địa chỉ rồi Enter. Chạy (thay `user` và IP của máy ảo):
+
+```powershell
+scp shop.zip user@192.168.99.146:
 ```
 
-Mọi lệnh từ đây chạy trong thư mục `shop`.
+### 2.3. Giải nén (trên máy ảo)
+
+```bash
+unzip -q ~/shop.zip -d ~
+cd ~/shop
+ls
+```
+
+`ls` phải thấy `backend`, `frontend`, `nginx` và `docker-compose.vm.yml`. Nếu tên thư mục trong file zip khác `shop`, `cd` vào thư mục đó. Mọi lệnh từ đây chạy trong thư mục dự án.
 
 ## 3. Cấu hình
 
@@ -101,7 +116,7 @@ Mọi lệnh từ đây chạy trong thư mục `shop`.
 Thay bằng IP thật. Nếu mở terminal mới, chạy lại dòng này.
 
 ```bash
-export IP=192.168.1.50
+export IP=192.168.99.146
 ```
 
 ### 3.2. Tạo file `.env`
@@ -137,15 +152,15 @@ chmod 600 .env
 
 ### 3.3. Thay IP trong cấu hình
 
-Repo đang gắn sẵn IP `192.168.99.144` ở hai file:
+Mã nguồn đang gắn sẵn IP `192.168.99.144` ở hai file:
 
 ```bash
 sed -i "s/192\.168\.99\.144/$IP/" docker-compose.vm.yml
 sed -i "s/192\\\\.168\\\\.99\\\\.144/${IP//./\\\\.}/" nginx/modsec/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf
-git diff
+grep -n "192" docker-compose.vm.yml nginx/modsec/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf
 ```
 
-`git diff` phải hiện IP mới ở cả hai file.
+Kết quả phải hiện IP mới ở cả hai file (file `.conf` viết dấu chấm dạng `\.`).
 
 ### 3.4. Tạo chứng chỉ HTTPS
 
@@ -191,12 +206,12 @@ sudo ufw enable
 
 UFW không chặn được các cổng Docker đã publish, vì vậy đừng thêm `ports:` cho PostgreSQL, Redis hay Kafka.
 
-## 6. Truy cập từ máy khác
+## 6. Truy cập từ máy chính
 
 Máy truy cập cần tin CA của mkcert. Lấy file CA từ máy ảo (thay `user` và IP):
 
 ```bash
-scp user@192.168.1.50:.local/share/mkcert/rootCA.pem .
+scp user@192.168.99.146:.local/share/mkcert/rootCA.pem .
 ```
 
 Cài CA:
@@ -280,12 +295,9 @@ docker compose start backend-1 backend-2
 
 ### Cập nhật phiên bản
 
-Sao lưu trước. `git stash` giữ lại phần IP đã sửa.
+Sao lưu trước. Chép mã nguồn mới theo mục 2.2, giải nén theo mục 2.3 (file `.env` và chứng chỉ được giữ nguyên), làm lại mục 3.1 và 3.3, rồi:
 
 ```bash
-git stash
-git pull
-git stash pop
 docker compose build backend-1 web
 docker compose --profile setup run --rm --build migrate
 docker compose up -d
