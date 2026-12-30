@@ -84,7 +84,7 @@ sudo lvextend -r -l +100%FREE /dev/ubuntu-vg/ubuntu-lv
 
 ```bash
 sudo apt update
-sudo apt install -y curl openssl mkcert libnss3-tools ufw
+sudo apt install -y unzip curl openssl mkcert libnss3-tools ufw
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER
 ```
@@ -208,15 +208,15 @@ UFW không chặn được các cổng Docker đã publish, vì vậy đừng th
 
 ## 6. Truy cập từ máy chính
 
-Máy truy cập cần tin CA của mkcert. Lấy file CA từ máy ảo (thay `user` và IP):
+Máy truy cập cần tin CA của mkcert. Trên Windows, mở PowerShell và tải file CA từ máy ảo (thay `user` và IP):
 
-```bash
-scp user@192.168.99.146:.local/share/mkcert/rootCA.pem .
+```powershell
+scp user@192.168.99.146:.local/share/mkcert/rootCA.pem $env:USERPROFILE\
 ```
 
 Cài CA:
 
-- Windows (PowerShell quyền Administrator): `certutil -addstore -f ROOT rootCA.pem`
+- Windows (PowerShell quyền Administrator): `certutil -addstore -f ROOT "$env:USERPROFILE\rootCA.pem"`
 - macOS: `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain rootCA.pem`
 - Firefox: Settings → Certificates → View Certificates → Authorities → Import
 
@@ -270,49 +270,6 @@ docker compose up -d                           # chạy lại
 ```
 
 `docker compose down -v` **xóa toàn bộ dữ liệu**.
-
-### Sao lưu
-
-```bash
-mkdir -p ~/backup
-docker compose exec -T postgres pg_dump -U shop -Fc shop > ~/backup/shop-$(date +%F).dump
-docker compose cp backend-1:/app/uploads ~/backup/uploads-$(date +%F)
-```
-
-Giữ thêm bản sao `.env` ở nơi an toàn.
-
-### Khôi phục
-
-Thay ngày trong tên file bằng bản cần khôi phục. Dữ liệu hiện tại sẽ bị ghi đè.
-
-```bash
-docker compose stop backend-1 backend-2
-docker compose exec -T postgres pg_restore -U shop -d shop --clean --if-exists < ~/backup/shop-2026-12-21.dump
-docker compose cp ~/backup/uploads-2026-12-21/. backend-1:/app/uploads
-docker compose exec redis redis-cli flushall
-docker compose start backend-1 backend-2
-```
-
-### Cập nhật phiên bản
-
-Sao lưu trước. Chép mã nguồn mới theo mục 2.2, giải nén theo mục 2.3 (file `.env` và chứng chỉ được giữ nguyên), làm lại mục 3.1 và 3.3, rồi:
-
-```bash
-docker compose build backend-1 web
-docker compose --profile setup run --rm --build migrate
-docker compose up -d
-```
-
-`migrate` chạy lại seed, nên sản phẩm mẫu đã đổi tên có thể được tạo lại.
-
-### Đổi IP máy ảo
-
-Sửa tay IP cũ thành IP mới trong hai file ở mục 3.3, tạo lại chứng chỉ (mục 3.4), rồi:
-
-```bash
-docker compose build web
-docker compose up -d --force-recreate web
-```
 
 ## 9. Xử lý lỗi
 
